@@ -78,30 +78,30 @@ h2 { margin: 0 0 6px; }
   background: #dce7df;
 }
 
-/* GAME HUD */
+/* COMPACT GAME HUD */
 
 .map-controls {
-  margin-top: 14px;
-  padding: 14px;
+  margin-top: 10px;
+  padding: 9px;
   background: linear-gradient(145deg, #101d2c, #1b3045);
   border: 1px solid #38536b;
-  border-radius: 14px;
+  border-radius: 12px;
   box-shadow: 0 5px 15px rgba(0,0,0,0.25);
 }
 
 .hud-title {
   color: #7dd3fc;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: bold;
-  letter-spacing: 2px;
-  margin-bottom: 12px;
+  letter-spacing: 1.5px;
+  margin-bottom: 8px;
 }
 
 .hud-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-  margin-bottom: 9px;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .hud-row.three {
@@ -112,10 +112,10 @@ h2 { margin: 0 0 6px; }
   background: linear-gradient(145deg, #29445e, #1c3045);
   color: #e8f5ff;
   border: 1px solid #52718d;
-  border-radius: 9px;
-  padding: 13px 5px;
-  min-height: 48px;
-  font-size: 12px;
+  border-radius: 7px;
+  padding: 7px 4px;
+  min-height: 34px;
+  font-size: 10px;
   font-weight: bold;
   cursor: pointer;
   touch-action: none;
@@ -132,7 +132,8 @@ h2 { margin: 0 0 6px; }
 
 .map-controls .reset-button {
   width: 100%;
-  margin-top: 5px;
+  min-height: 34px;
+  margin-top: 3px;
   background: linear-gradient(145deg, #963f4b, #652c39);
   border: 1px solid #d47782;
   color: white;
@@ -300,10 +301,9 @@ let shadowLayer = null;
 let mapReady = false;
 let lastSolarResult = null;
 
-// CAMERA CONTROLS
+// CAMERA CONTROLS - MULTI-BUTTON SUPPORT
 
-let holdInterval = null;
-let activeButton = null;
+const activeButtons = new Map();
 
 function performMapAction(action) {
   if (!map) return;
@@ -318,7 +318,6 @@ function performMapAction(action) {
       map.setZoom(Math.max(map.getZoom() - 0.15, 3));
       break;
 
-    // Corrected rotation directions
     case "rotateLeft":
       map.setBearing(map.getBearing() + 2);
       break;
@@ -327,7 +326,6 @@ function performMapAction(action) {
       map.setBearing(map.getBearing() - 2);
       break;
 
-    // Corrected tilt directions
     case "tiltUp":
       map.setPitch(Math.max(map.getPitch() - 1.5, 0));
       break;
@@ -345,6 +343,8 @@ function performMapAction(action) {
       break;
 
     case "reset":
+      stopAllHolding();
+
       map.easeTo({
         center: [122.5621, 10.7202],
         zoom: 12.3,
@@ -356,13 +356,23 @@ function performMapAction(action) {
   }
 }
 
-function stopHolding() {
-  if (holdInterval !== null) {
-    clearInterval(holdInterval);
-    holdInterval = null;
+// Stop one specific pointer
+function stopHolding(pointerId) {
+  const timer = activeButtons.get(pointerId);
+
+  if (timer !== undefined) {
+    clearInterval(timer);
+    activeButtons.delete(pointerId);
+  }
+}
+
+// Stop every active pointer
+function stopAllHolding() {
+  for (const timer of activeButtons.values()) {
+    clearInterval(timer);
   }
 
-  activeButton = null;
+  activeButtons.clear();
 }
 
 function setupMapButtons() {
@@ -371,8 +381,10 @@ function setupMapButtons() {
   );
 
   buttons.forEach(function(button) {
+
     const action = button.dataset.action;
 
+    // Reset uses a normal click
     if (action === "reset") {
       button.addEventListener("click", function() {
         performMapAction("reset");
@@ -387,37 +399,43 @@ function setupMapButtons() {
     function startHolding(event) {
       event.preventDefault();
 
-      if (activeButton !== null) return;
+      // Ignore duplicate pointer events
+      if (activeButtons.has(event.pointerId)) return;
 
-      activeButton = button;
+      // Capture each pointer independently
+      try {
+        button.setPointerCapture(event.pointerId);
+      } catch(error) {}
 
+      // Execute immediately
       performMapAction(action);
 
-      holdInterval = setInterval(function() {
-        if (activeButton === button) {
+      // Independent timer for each button press
+      const timer = setInterval(function() {
+        if (activeButtons.has(event.pointerId)) {
           performMapAction(action);
         }
       }, 100);
+
+      activeButtons.set(event.pointerId, timer);
     }
 
-    function releaseHolding() {
-      if (activeButton === button) {
-        stopHolding();
-      }
+    function releaseHolding(event) {
+      stopHolding(event.pointerId);
     }
 
     button.addEventListener("pointerdown", startHolding);
     button.addEventListener("pointerup", releaseHolding);
     button.addEventListener("pointercancel", releaseHolding);
     button.addEventListener("lostpointercapture", releaseHolding);
-    button.addEventListener("pointerleave", releaseHolding);
-
   });
 
-  window.addEventListener("pointerup", stopHolding);
-  window.addEventListener("blur", stopHolding);
+  window.addEventListener("blur", stopAllHolding);
+
   document.addEventListener("visibilitychange", function() {
-    if (document.hidden) stopHolding();
+    if (document.hidden) {
+      stopAllHolding();
+    }
   });
 }
 
