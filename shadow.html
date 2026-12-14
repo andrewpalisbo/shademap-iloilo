@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>ShadeMap Iloilo - Solar Shadow Map</title>
 
   <link
@@ -27,15 +28,15 @@
     }
 
     body {
-      padding: 14px;
+      padding: 10px;
     }
 
     header {
       background: #174b3b;
       color: white;
-      padding: 18px;
+      padding: 16px;
       border-radius: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     h2 {
@@ -50,8 +51,8 @@
 
     .card {
       background: white;
-      padding: 16px;
-      margin-bottom: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
       border-radius: 12px;
       box-shadow: 0 2px 7px rgba(0,0,0,0.08);
     }
@@ -77,20 +78,16 @@
       line-height: 1.5;
     }
 
+    /* LARGE MAP AREA */
+
     #map {
       width: 100%;
-      height: 520px;
+      height: 65vh;
+      min-height: 520px;
+      max-height: 760px;
       border-radius: 10px;
       overflow: hidden;
       background: #dce7df;
-      touch-action: none;
-      overscroll-behavior: contain;
-      -webkit-user-select: none;
-      user-select: none;
-    }
-
-    #map .maplibregl-canvas {
-      touch-action: none !important;
     }
 
     #mapStatus {
@@ -150,6 +147,7 @@
 
   <section class="card">
     <div class="card-title">SOLAR SHADOW MAP</div>
+
     <div id="map"></div>
 
     <div class="legend">
@@ -288,11 +286,11 @@
         maxPitch: 85
       });
 
-      // TOUCHSCREEN AND MOUSE CONTROLS
+      // Keep MapLibre's native gesture controls enabled.
 
       map.dragPan.enable();
       map.touchZoomRotate.enable();
-      map.touchZoomRotate.enableRotation();
+      map.touchPitch.enable();
       map.scrollZoom.enable();
       map.doubleClickZoom.enable();
 
@@ -310,6 +308,7 @@
 
       map.on("error", function(event) {
         console.error("Map error:", event.error);
+
         mapStatus.textContent =
           "Map resource error. Check your internet connection.";
       });
@@ -328,6 +327,7 @@
           let labelLayerId;
 
           for (let i = 0; i < layers.length; i++) {
+
             if (
               layers[i].type === "symbol" &&
               layers[i].layout &&
@@ -394,6 +394,10 @@
           if (lastSolarResult) {
             updateShadowMap(lastSolarResult);
           }
+
+          // Recalculate map size after the page layout is ready.
+
+          map.resize();
 
         } catch(error) {
 
@@ -660,10 +664,12 @@
       let message;
 
       try {
+
         message =
           window.AppInventor.getWebViewString();
 
       } catch(error) {
+
         debugMessage("Reading error: " + error.message);
         return;
       }
@@ -684,8 +690,10 @@
       const fields = message.split("|");
 
       if (fields.length < 3) {
+
         document.getElementById("status").textContent =
           "Invalid message format.";
+
         return;
       }
 
