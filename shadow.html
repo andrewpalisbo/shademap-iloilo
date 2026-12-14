@@ -77,12 +77,23 @@
       line-height: 1.5;
     }
 
+    /* MAP TOUCH CONTROL FIX */
     #map {
       width: 100%;
       height: 520px;
       border-radius: 10px;
       overflow: hidden;
       background: #dce7df;
+
+      /* Keep touch gestures inside the map */
+      touch-action: none;
+      overscroll-behavior: contain;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    #map .maplibregl-canvas {
+      touch-action: none !important;
     }
 
     #mapStatus {
@@ -214,9 +225,7 @@
 
     import { WallShadowLayer } from "./ao-shadow.mjs";
 
-    // =====================================
     // LOCATION AND TIME SETTINGS
-    // =====================================
 
     const latitude = 10.73050;
     const longitude = 122.53665;
@@ -226,19 +235,16 @@
     let map = null;
     let shadowLayer = null;
     let mapReady = false;
+    let lastSolarResult = null;
 
-    // =====================================
     // CONNECTION DIAGNOSTIC
-    // =====================================
 
     function debugMessage(message) {
       document.getElementById("debug").textContent =
         "Connection test: " + message;
     }
 
-    // =====================================
     // COMPASS DIRECTIONS
-    // =====================================
 
     function directionName(degrees) {
 
@@ -262,9 +268,7 @@
       return directions[index];
     }
 
-    // =====================================
     // MAP INITIALIZATION
-    // =====================================
 
     function initializeMap() {
 
@@ -280,8 +284,6 @@
       map = new maplibregl.Map({
         container: "map",
         style: "https://tiles.openfreemap.org/styles/bright",
-
-        // Iloilo City overview
         center: [122.5621, 10.7202],
         zoom: 12.3,
         pitch: 55,
@@ -311,13 +313,11 @@
 
         try {
 
-          // BUILDING DATA SOURCE
           map.addSource("openfreemap-buildings", {
             type: "vector",
             url: "https://tiles.openfreemap.org/planet"
           });
 
-          // FIND LABEL LAYER
           const layers = map.getStyle().layers;
 
           let labelLayerId;
@@ -333,7 +333,6 @@
             }
           }
 
-          // 3D BUILDINGS
           map.addLayer({
             id: "3d-buildings",
             source: "openfreemap-buildings",
@@ -361,7 +360,6 @@
 
           }, labelLayerId);
 
-          // SHADOW RENDERER
           shadowLayer = new WallShadowLayer({
             id: "iloilo-wall-shadows",
             buildingsLayerId: "3d-buildings",
@@ -381,7 +379,6 @@
             sdfResolution: 512
           });
 
-          // Add custom shadow layer before the building layer.
           map.addLayer(shadowLayer, "3d-buildings");
 
           mapReady = true;
@@ -389,7 +386,6 @@
           mapStatus.textContent =
             "Iloilo City map loaded. Zoom in to level 15 or closer to view simulated shadows.";
 
-          // Apply the latest calculation if already received.
           if (lastSolarResult) {
             updateShadowMap(lastSolarResult);
           }
@@ -405,9 +401,7 @@
       });
     }
 
-    // =====================================
     // SOLAR CALCULATION
-    // =====================================
 
     function calculateSun(date, time) {
 
@@ -536,11 +530,7 @@
       };
     }
 
-    // =====================================
     // UPDATE SHADOW MAP
-    // =====================================
-
-    let lastSolarResult = null;
 
     function updateShadowMap(sun) {
 
@@ -559,20 +549,17 @@
         return;
       }
 
-      // Direction opposite the Sun.
       const shadowAzimuth =
         (sun.azimuth + 180) % 360;
 
       const radians =
         shadowAzimuth * Math.PI / 180;
 
-      // Shadow direction as [x, y].
       shadowLayer.shadowOffset = [
         -Math.sin(radians),
         -Math.cos(radians)
       ];
 
-      // Approximate length adjustment using Sun elevation.
       const elevationRadians =
         sun.elevation * Math.PI / 180;
 
@@ -595,9 +582,7 @@
         "Simulated shadows updated. Zoom in to level 15 or closer to view building details.";
     }
 
-    // =====================================
     // DISPLAY RESULTS
-    // =====================================
 
     function displayEstimate(date, time) {
 
@@ -650,9 +635,7 @@
       updateShadowMap(sun);
     }
 
-    // =====================================
     // RECEIVE APP INVENTOR MESSAGE
-    // =====================================
 
     function readAppInventorMessage() {
 
@@ -714,9 +697,7 @@
       }
     }
 
-    // =====================================
     // START MAP AND MESSAGE CHECK
-    // =====================================
 
     initializeMap();
 
