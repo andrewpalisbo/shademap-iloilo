@@ -550,7 +550,8 @@ function moveInCameraDirection(direction) {
   const x = Math.sin(bearing) * distance;
   const y = -Math.cos(bearing) * distance;
 
-  map.panBy([-x, -y], { duration: 0 });
+  /* REVERSED PAN OFFSET */
+  map.panBy([x, y], { duration: 0 });
 }
 
 function performMapAction(action) {
@@ -578,25 +579,25 @@ function performMapAction(action) {
       map.setBearing(bearing + 2);
       break;
 
-    /* CORRECTED TILT DIRECTIONS */
+    /* REVERSED TILT DIRECTIONS */
 
     case "tiltUp":
-      map.setPitch(Math.min(pitch + 1.5, 85));
-      break;
-
-    case "tiltDown":
       map.setPitch(Math.max(pitch - 1.5, 0));
       break;
 
-    case "moveLeft":
-      map.panBy([-22, 0], { duration: 0 });
+    case "tiltDown":
+      map.setPitch(Math.min(pitch + 1.5, 85));
       break;
 
-    case "moveRight":
+    case "moveLeft":
       map.panBy([22, 0], { duration: 0 });
       break;
 
-    /* CORRECTED FORWARD AND BACKWARD DIRECTIONS */
+    case "moveRight":
+      map.panBy([-22, 0], { duration: 0 });
+      break;
+
+    /* FORWARD AND BACKWARD */
 
     case "moveForward":
       moveInCameraDirection(1);
@@ -642,6 +643,23 @@ function stopAllHolding() {
 }
 
 function setupMapButtons() {
+
+  /* REMOVE OLD LARGE MOVE FORWARD BUTTONS */
+  document.querySelectorAll(".map-controls button").forEach(function(button) {
+    const label = (button.textContent || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toUpperCase();
+
+    const isOldLargeForward =
+      label.includes("MOVE FORWARD") &&
+      !button.classList.contains("forward");
+
+    if (isOldLargeForward) {
+      button.remove();
+    }
+  });
+
   const buttons = document.querySelectorAll(
     ".map-controls button"
   );
