@@ -78,15 +78,18 @@ h2 { margin: 0 0 6px; }
   background: #dce7df;
 }
 
-/* COMPACT GAME HUD */
+/* GAME HUD */
 
 .map-controls {
   margin-top: 10px;
-  padding: 9px;
+  padding: 10px;
   background: linear-gradient(145deg, #101d2c, #1b3045);
   border: 1px solid #38536b;
   border-radius: 12px;
   box-shadow: 0 5px 15px rgba(0,0,0,0.25);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .hud-title {
@@ -94,18 +97,14 @@ h2 { margin: 0 0 6px; }
   font-size: 10px;
   font-weight: bold;
   letter-spacing: 1.5px;
-  margin-bottom: 8px;
+  margin-bottom: 9px;
 }
 
 .hud-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.hud-row.three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 7px;
 }
 
 .map-controls button {
@@ -113,8 +112,8 @@ h2 { margin: 0 0 6px; }
   color: #e8f5ff;
   border: 1px solid #52718d;
   border-radius: 7px;
-  padding: 7px 4px;
-  min-height: 34px;
+  padding: 9px 4px;
+  min-height: 39px;
   font-size: 10px;
   font-weight: bold;
   cursor: pointer;
@@ -124,7 +123,8 @@ h2 { margin: 0 0 6px; }
   -webkit-touch-callout: none;
 }
 
-.map-controls button:active {
+.map-controls button:active,
+.map-controls button.active {
   background: #087eaa;
   border-color: #67d9ff;
   transform: scale(0.96);
@@ -132,7 +132,7 @@ h2 { margin: 0 0 6px; }
 
 .map-controls .reset-button {
   width: 100%;
-  min-height: 34px;
+  min-height: 36px;
   margin-top: 3px;
   background: linear-gradient(145deg, #963f4b, #652c39);
   border: 1px solid #d47782;
@@ -223,6 +223,11 @@ h2 { margin: 0 0 6px; }
       <button data-action="tiltDown">↓ TILT DOWN</button>
     </div>
 
+    <div class="hud-row">
+      <button data-action="moveForward">▲ MOVE FORWARD</button>
+      <button data-action="moveBackward">▼ MOVE BACKWARD</button>
+    </div>
+
     <button class="reset-button" data-action="reset">
       ⟲ RESET VIEW
     </button>
@@ -289,8 +294,6 @@ h2 { margin: 0 0 6px; }
 
 import { WallShadowLayer } from "./ao-shadow.mjs";
 
-// LOCATION AND TIME
-
 const latitude = 10.73050;
 const longitude = 122.53665;
 const timeZoneOffset = 8;
@@ -301,45 +304,60 @@ let shadowLayer = null;
 let mapReady = false;
 let lastSolarResult = null;
 
-// CAMERA CONTROLS - MULTI-BUTTON SUPPORT
+/* CAMERA CONTROLS */
 
 const activeButtons = new Map();
 
 function performMapAction(action) {
   if (!map) return;
 
+  const zoom = map.getZoom();
+  const bearing = map.getBearing();
+  const pitch = map.getPitch();
+
   switch (action) {
 
     case "zoomIn":
-      map.setZoom(Math.min(map.getZoom() + 0.15, 20));
+      map.setZoom(Math.min(zoom + 0.12, 20));
       break;
 
     case "zoomOut":
-      map.setZoom(Math.max(map.getZoom() - 0.15, 3));
+      map.setZoom(Math.max(zoom - 0.12, 3));
       break;
 
+    // Corrected rotation directions
     case "rotateLeft":
-      map.setBearing(map.getBearing() + 2);
+      map.setBearing(bearing - 2);
       break;
 
     case "rotateRight":
-      map.setBearing(map.getBearing() - 2);
+      map.setBearing(bearing + 2);
       break;
 
+    // Corrected tilt directions
     case "tiltUp":
-      map.setPitch(Math.max(map.getPitch() - 1.5, 0));
+      map.setPitch(Math.min(pitch + 1.5, 85));
       break;
 
     case "tiltDown":
-      map.setPitch(Math.min(map.getPitch() + 1.5, 85));
+      map.setPitch(Math.max(pitch - 1.5, 0));
       break;
 
     case "moveLeft":
-      map.panBy([-25, 0], { duration: 0 });
+      map.panBy([-20, 0], { duration: 0 });
       break;
 
     case "moveRight":
-      map.panBy([25, 0], { duration: 0 });
+      map.panBy([20, 0], { duration: 0 });
+      break;
+
+    // Forward = move farther into the map
+    case "moveForward":
+      map.setZoom(Math.min(zoom + 0.08, 20));
+      break;
+
+    case "moveBackward":
+      map.setZoom(Math.max(zoom - 0.08, 3));
       break;
 
     case "reset":
@@ -356,20 +374,22 @@ function performMapAction(action) {
   }
 }
 
-// Stop one specific pointer
-function stopHolding(pointerId) {
-  const timer = activeButtons.get(pointerId);
+/* MULTI-TOUCH HOLD SUPPORT */
 
-  if (timer !== undefined) {
-    clearInterval(timer);
+function stopHolding(pointerId) {
+  const data = activeButtons.get(pointerId);
+
+  if (data) {
+    clearInterval(data.timer);
+    data.button.classList.remove("active");
     activeButtons.delete(pointerId);
   }
 }
 
-// Stop every active pointer
 function stopAllHolding() {
-  for (const timer of activeButtons.values()) {
-    clearInterval(timer);
+  for (const data of activeButtons.values()) {
+    clearInterval(data.timer);
+    data.button.classList.remove("active");
   }
 
   activeButtons.clear();
@@ -384,7 +404,6 @@ function setupMapButtons() {
 
     const action = button.dataset.action;
 
-    // Reset uses a normal click
     if (action === "reset") {
       button.addEventListener("click", function() {
         performMapAction("reset");
@@ -399,25 +418,26 @@ function setupMapButtons() {
     function startHolding(event) {
       event.preventDefault();
 
-      // Ignore duplicate pointer events
       if (activeButtons.has(event.pointerId)) return;
 
-      // Capture each pointer independently
       try {
         button.setPointerCapture(event.pointerId);
       } catch(error) {}
 
-      // Execute immediately
+      button.classList.add("active");
+
       performMapAction(action);
 
-      // Independent timer for each button press
       const timer = setInterval(function() {
         if (activeButtons.has(event.pointerId)) {
           performMapAction(action);
         }
       }, 100);
 
-      activeButtons.set(event.pointerId, timer);
+      activeButtons.set(event.pointerId, {
+        timer: timer,
+        button: button
+      });
     }
 
     function releaseHolding(event) {
@@ -433,22 +453,20 @@ function setupMapButtons() {
   window.addEventListener("blur", stopAllHolding);
 
   document.addEventListener("visibilitychange", function() {
-    if (document.hidden) {
-      stopAllHolding();
-    }
+    if (document.hidden) stopAllHolding();
   });
 }
 
 setupMapButtons();
 
-// CONNECTION DIAGNOSTIC
+/* DIAGNOSTICS */
 
 function debugMessage(message) {
   document.getElementById("debug").textContent =
     "Connection test: " + message;
 }
 
-// COMPASS DIRECTIONS
+/* COMPASS */
 
 function directionName(degrees) {
   const directions = [
@@ -457,12 +475,10 @@ function directionName(degrees) {
   ];
 
   const normalized = ((degrees % 360) + 360) % 360;
-  const index = Math.round(normalized / 45) % 8;
-
-  return directions[index];
+  return directions[Math.round(normalized / 45) % 8];
 }
 
-// MAP INITIALIZATION
+/* MAP INITIALIZATION */
 
 function initializeMap() {
   const mapStatus = document.getElementById("mapStatus");
@@ -583,7 +599,7 @@ function initializeMap() {
   });
 }
 
-// SOLAR CALCULATION
+/* SOLAR CALCULATION */
 
 function calculateSun(date, time) {
   const dateParts = date.split("/");
@@ -596,7 +612,6 @@ function calculateSun(date, time) {
   const month = Number(dateParts[0]);
   const day = Number(dateParts[1]);
   const year = Number(dateParts[2]);
-
   const hour = Number(timeParts[0]);
   const minute = Number(timeParts[1]);
 
@@ -614,9 +629,7 @@ function calculateSun(date, time) {
     throw new Error("Invalid date or time.");
   }
 
-  const selectedDate = new Date(
-    Date.UTC(year, month - 1, day)
-  );
+  const selectedDate = new Date(Date.UTC(year, month - 1, day));
 
   if (
     selectedDate.getUTCFullYear() !== year ||
@@ -627,19 +640,14 @@ function calculateSun(date, time) {
   }
 
   const dayOfYear = Math.floor(
-    (
-      Date.UTC(year, month - 1, day) -
-      Date.UTC(year, 0, 0)
-    ) / 86400000
+    (Date.UTC(year, month - 1, day) -
+    Date.UTC(year, 0, 0)) / 86400000
   );
 
   const decimalHour = hour + minute / 60;
 
   const gamma = (2 * Math.PI / 365) *
-    (
-      dayOfYear - 1 +
-      (decimalHour - 12) / 24
-    );
+    (dayOfYear - 1 + (decimalHour - 12) / 24);
 
   const equationTime = 229.18 * (
     0.000075 +
@@ -689,13 +697,10 @@ function calculateSun(date, time) {
   const azimuth =
     (azimuthRadians * 180 / Math.PI + 180 + 360) % 360;
 
-  return {
-    elevation: elevation,
-    azimuth: azimuth
-  };
+  return { elevation, azimuth };
 }
 
-// UPDATE SHADOW MAP
+/* SHADOW MAP */
 
 function updateShadowMap(sun) {
   if (!mapReady || !shadowLayer) return;
@@ -726,56 +731,40 @@ function updateShadowMap(sun) {
 
   shadowLayer.enabled = true;
 
-  mapStatusText();
+  document.getElementById("mapStatus").textContent =
+    "Simulated shadows updated. Zoom in to level 15 or closer to view building details.";
+
   map.triggerRepaint();
 }
 
-function mapStatusText() {
-  document.getElementById("mapStatus").textContent =
-    "Simulated shadows updated. Zoom in to level 15 or closer to view building details.";
-}
-
-// DISPLAY RESULTS
+/* DISPLAY RESULTS */
 
 function displayEstimate(date, time) {
   const sun = calculateSun(date, time);
 
-  const sunDirection = document.getElementById("sunDirection");
-  const sunElevation = document.getElementById("sunElevation");
-  const shadowDirection = document.getElementById("shadowDirection");
-
   document.getElementById("status").textContent =
     "Selected: " + date + " at " + time;
 
-  if (sun.elevation <= 0) {
-    sunDirection.textContent = "Below the horizon";
-    sunElevation.textContent = sun.elevation.toFixed(1) + "°";
-    shadowDirection.textContent =
-      "No daylight shadow estimate available";
+  document.getElementById("sunDirection").textContent =
+    sun.elevation <= 0
+      ? "Below the horizon"
+      : directionName(sun.azimuth) +
+        " (" + sun.azimuth.toFixed(1) + "°)";
 
-    lastSolarResult = sun;
-    updateShadowMap(sun);
-    return;
-  }
-
-  const shadowAzimuth = (sun.azimuth + 180) % 360;
-
-  sunDirection.textContent =
-    directionName(sun.azimuth) +
-    " (" + sun.azimuth.toFixed(1) + "°)";
-
-  sunElevation.textContent =
+  document.getElementById("sunElevation").textContent =
     sun.elevation.toFixed(1) + "°";
 
-  shadowDirection.textContent =
-    directionName(shadowAzimuth) +
-    " (" + shadowAzimuth.toFixed(1) + "°)";
+  document.getElementById("shadowDirection").textContent =
+    sun.elevation <= 0
+      ? "No daylight shadow estimate available"
+      : directionName((sun.azimuth + 180) % 360) +
+        " (" + ((sun.azimuth + 180) % 360).toFixed(1) + "°)";
 
   lastSolarResult = sun;
   updateShadowMap(sun);
 }
 
-// RECEIVE APP INVENTOR MESSAGE
+/* APP INVENTOR CONNECTION */
 
 function readAppInventorMessage() {
   if (!window.AppInventor) {
@@ -783,9 +772,7 @@ function readAppInventorMessage() {
     return;
   }
 
-  if (
-    typeof window.AppInventor.getWebViewString !== "function"
-  ) {
+  if (typeof window.AppInventor.getWebViewString !== "function") {
     debugMessage("Message-reading function unavailable.");
     return;
   }
@@ -808,9 +795,7 @@ function readAppInventorMessage() {
     !message ||
     !message.startsWith("SHADOW|") ||
     message === lastMessage
-  ) {
-    return;
-  }
+  ) return;
 
   const fields = message.split("|");
 
@@ -829,7 +814,7 @@ function readAppInventorMessage() {
   }
 }
 
-// START
+/* START */
 
 initializeMap();
 readAppInventorMessage();
