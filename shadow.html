@@ -21,100 +21,103 @@ html, body {
   color: #17352c;
 }
 
-body { padding: 10px; }
+body { padding: 7px; }
 
 header {
   background: #174b3b;
   color: white;
-  padding: 16px;
-  border-radius: 12px;
-  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  margin-bottom: 9px;
 }
 
-h2 { margin: 0 0 6px; }
+h2 { margin: 0 0 5px; font-size: 21px; }
 
 #status {
-  font-size: 13px;
-  margin-top: 10px;
-  line-height: 1.5;
+  font-size: 12px;
+  margin-top: 7px;
+  line-height: 1.4;
 }
 
 .card {
   background: white;
-  padding: 14px;
-  margin-bottom: 12px;
-  border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 9px;
+  border-radius: 10px;
   box-shadow: 0 2px 7px rgba(0,0,0,0.08);
 }
 
 .card-title {
-  font-size: 13px;
+  font-size: 12px;
   color: #52645c;
-  margin-bottom: 8px;
+  margin-bottom: 7px;
   font-weight: bold;
 }
 
 .result {
-  font-size: 19px;
+  font-size: 18px;
   font-weight: bold;
   color: #174b3b;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .small-result {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: bold;
   color: #b56a00;
-  line-height: 1.5;
+  line-height: 1.4;
 }
+
+/* MAP */
 
 #map {
   width: 100%;
-  height: 65vh;
-  min-height: 520px;
-  max-height: 760px;
-  border-radius: 10px;
+  height: 48vh;
+  min-height: 280px;
+  max-height: 480px;
+  border-radius: 9px;
   overflow: hidden;
   background: #dce7df;
 }
 
-/* GAME HUD */
+/* COMPACT GAME HUD */
 
 .map-controls {
-  margin-top: 10px;
-  padding: 10px;
+  margin-top: 8px;
+  padding: 8px;
   background: linear-gradient(145deg, #101d2c, #1b3045);
   border: 1px solid #38536b;
-  border-radius: 12px;
-  box-shadow: 0 5px 15px rgba(0,0,0,0.25);
-  touch-action: manipulation;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
   user-select: none;
   -webkit-user-select: none;
+  touch-action: manipulation;
 }
 
 .hud-title {
   color: #7dd3fc;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: bold;
-  letter-spacing: 1.5px;
-  margin-bottom: 9px;
+  letter-spacing: 1.3px;
+  margin-bottom: 7px;
+  text-align: center;
 }
 
 .hud-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-  margin-bottom: 7px;
+  gap: 5px;
+  margin-bottom: 5px;
 }
 
 .map-controls button {
   background: linear-gradient(145deg, #29445e, #1c3045);
   color: #e8f5ff;
   border: 1px solid #52718d;
-  border-radius: 7px;
-  padding: 9px 4px;
-  min-height: 39px;
-  font-size: 10px;
+  border-radius: 6px;
+  padding: 6px 3px;
+  min-height: 32px;
+  font-size: 9px;
   font-weight: bold;
   cursor: pointer;
   touch-action: none;
@@ -132,8 +135,8 @@ h2 { margin: 0 0 6px; }
 
 .map-controls .reset-button {
   width: 100%;
-  min-height: 36px;
-  margin-top: 3px;
+  min-height: 30px;
+  margin-top: 2px;
   background: linear-gradient(145deg, #963f4b, #652c39);
   border: 1px solid #d47782;
   color: white;
@@ -141,48 +144,60 @@ h2 { margin: 0 0 6px; }
 }
 
 #mapStatus {
-  font-size: 12px;
+  font-size: 11px;
   color: #52645c;
-  margin-top: 9px;
-  line-height: 1.5;
+  margin-top: 7px;
+  line-height: 1.4;
 }
 
 #debug {
   background: #e8f0ec;
-  padding: 12px;
+  padding: 10px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: 11px;
   overflow-wrap: anywhere;
 }
 
 .notice {
-  font-size: 12px;
+  font-size: 11px;
   color: #52645c;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 .legend {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  margin-top: 10px;
+  gap: 7px;
+  font-size: 11px;
+  margin-top: 8px;
   color: #52645c;
 }
 
 .shadow-symbol {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   background: rgba(0,0,0,0.35);
   border-radius: 3px;
 }
 
 .building-symbol {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   background: #aab5aa;
   border: 1px solid #758579;
   border-radius: 3px;
+}
+
+@media (max-width: 400px) {
+  #map {
+    height: 43vh;
+    min-height: 250px;
+  }
+
+  .map-controls button {
+    font-size: 8px;
+    min-height: 30px;
+  }
 }
 </style>
 </head>
@@ -249,7 +264,7 @@ h2 { margin: 0 0 6px; }
 <section class="card">
   <div class="card-title">LOCATION</div>
   <div class="result">Iloilo City</div>
-  <div style="font-size:13px;color:#52645c;">Philippines</div>
+  <div style="font-size:12px;color:#52645c;">Philippines</div>
 </section>
 
 <section class="card">
@@ -298,6 +313,11 @@ const latitude = 10.73050;
 const longitude = 122.53665;
 const timeZoneOffset = 8;
 
+const START_CENTER = [122.5621, 10.7202];
+const START_ZOOM = 12.3;
+const START_PITCH = 55;
+const START_BEARING = -15;
+
 let lastMessage = "";
 let map = null;
 let shadowLayer = null;
@@ -307,6 +327,20 @@ let lastSolarResult = null;
 /* CAMERA CONTROLS */
 
 const activeButtons = new Map();
+
+function moveInCameraDirection(direction) {
+  if (!map) return;
+
+  const bearing = map.getBearing() * Math.PI / 180;
+  const distance = 22 * direction;
+
+  // Screen direction based on the current camera bearing.
+  const x = Math.sin(bearing) * distance;
+  const y = -Math.cos(bearing) * distance;
+
+  // panBy uses the inverse offset for camera movement.
+  map.panBy([-x, -y], { duration: 0 });
+}
 
 function performMapAction(action) {
   if (!map) return;
@@ -325,7 +359,6 @@ function performMapAction(action) {
       map.setZoom(Math.max(zoom - 0.12, 3));
       break;
 
-    // Corrected rotation directions
     case "rotateLeft":
       map.setBearing(bearing - 2);
       break;
@@ -334,7 +367,6 @@ function performMapAction(action) {
       map.setBearing(bearing + 2);
       break;
 
-    // Corrected tilt directions
     case "tiltUp":
       map.setPitch(Math.min(pitch + 1.5, 85));
       break;
@@ -351,23 +383,22 @@ function performMapAction(action) {
       map.panBy([20, 0], { duration: 0 });
       break;
 
-    // Forward = move farther into the map
     case "moveForward":
-      map.setZoom(Math.min(zoom + 0.08, 20));
+      moveInCameraDirection(1);
       break;
 
     case "moveBackward":
-      map.setZoom(Math.max(zoom - 0.08, 3));
+      moveInCameraDirection(-1);
       break;
 
     case "reset":
       stopAllHolding();
 
       map.easeTo({
-        center: [122.5621, 10.7202],
-        zoom: 12.3,
-        pitch: 55,
-        bearing: -15,
+        center: START_CENTER,
+        zoom: START_ZOOM,
+        pitch: START_PITCH,
+        bearing: START_BEARING,
         duration: 700
       });
       break;
@@ -401,7 +432,6 @@ function setupMapButtons() {
   );
 
   buttons.forEach(function(button) {
-
     const action = button.dataset.action;
 
     if (action === "reset") {
@@ -491,10 +521,10 @@ function initializeMap() {
   map = new maplibregl.Map({
     container: "map",
     style: "https://tiles.openfreemap.org/styles/bright",
-    center: [122.5621, 10.7202],
-    zoom: 12.3,
-    pitch: 55,
-    bearing: -15,
+    center: START_CENTER,
+    zoom: START_ZOOM,
+    pitch: START_PITCH,
+    bearing: START_BEARING,
     maxPitch: 85
   });
 
@@ -543,7 +573,7 @@ function initializeMap() {
         }
       }
 
-      map.addLayer({
+      const buildingLayer = {
         id: "3d-buildings",
         source: "openfreemap-buildings",
         "source-layer": "building",
@@ -559,7 +589,13 @@ function initializeMap() {
           ],
           "fill-extrusion-opacity": 0.85
         }
-      }, labelLayerId);
+      };
+
+      if (labelLayerId) {
+        map.addLayer(buildingLayer, labelLayerId);
+      } else {
+        map.addLayer(buildingLayer);
+      }
 
       shadowLayer = new WallShadowLayer({
         id: "iloilo-wall-shadows",
@@ -820,6 +856,11 @@ initializeMap();
 readAppInventorMessage();
 
 setInterval(readAppInventorMessage, 1000);
+
+// Keep the map correctly sized when the page layout changes.
+window.addEventListener("resize", function() {
+  if (map) map.resize();
+});
 
 </script>
 </body>
