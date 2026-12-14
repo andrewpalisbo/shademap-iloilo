@@ -539,19 +539,49 @@ let lastSolarResult = null;
 
 /* CAMERA CONTROLS */
 
+/* UPDATED FORWARD/BACKWARD MOVEMENT */
+
 const activeButtons = new Map();
 
 function moveInCameraDirection(direction) {
   if (!map || !mapReady) return;
 
+  const center = map.getCenter();
+
+  /* Get the map's current rotation */
   const bearing = map.getBearing() * Math.PI / 180;
-  const distance = 22 * direction;
 
-  const x = Math.sin(bearing) * distance;
-  const y = -Math.cos(bearing) * distance;
+  /* Convert approximately 22 screen pixels into meters */
+  const metersPerPixel =
+    156543.03392 *
+    Math.cos(center.lat * Math.PI / 180) /
+    Math.pow(2, map.getZoom());
 
-  /* REVERSED PAN OFFSET */
-  map.panBy([x, y], { duration: 0 });
+  const distance = 22 * metersPerPixel * direction;
+
+  /* Calculate the new geographic center */
+  const earthRadius = 6371008.8;
+  const angularDistance = distance / earthRadius;
+
+  const lat1 = center.lat * Math.PI / 180;
+  const lon1 = center.lng * Math.PI / 180;
+
+  const lat2 = Math.asin(
+    Math.sin(lat1) * Math.cos(angularDistance) +
+    Math.cos(lat1) * Math.sin(angularDistance) * Math.cos(bearing)
+  );
+
+  const lon2 = lon1 + Math.atan2(
+    Math.sin(bearing) * Math.sin(angularDistance) * Math.cos(lat1),
+    Math.cos(angularDistance) - Math.sin(lat1) * Math.sin(lat2)
+  );
+
+  map.jumpTo({
+    center: [
+      lon2 * 180 / Math.PI,
+      lat2 * 180 / Math.PI
+    ]
+  });
 }
 
 function performMapAction(action) {
@@ -579,7 +609,7 @@ function performMapAction(action) {
       map.setBearing(bearing + 2);
       break;
 
-    /* REVERSED TILT DIRECTIONS */
+    /* TILT DIRECTIONS */
 
     case "tiltUp":
       map.setPitch(Math.max(pitch - 1.5, 0));
@@ -597,7 +627,7 @@ function performMapAction(action) {
       map.panBy([-22, 0], { duration: 0 });
       break;
 
-    /* FORWARD AND BACKWARD */
+    /* FORWARD AND BACKWARD FOLLOW CURRENT BEARING */
 
     case "moveForward":
       moveInCameraDirection(1);
@@ -1097,3 +1127,4 @@ window.addEventListener("resize", function() {
 </script>
 </body>
 </html>
+
