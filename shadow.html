@@ -2,955 +2,822 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShadeMap Iloilo - Solar Shadow Map</title>
 
-  <title>ShadeMap Iloilo - Solar Shadow Map</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
 
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css"
-  >
+<style>
+* { box-sizing: border-box; }
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  font-family: Arial, sans-serif;
+  background: #eef3f0;
+  color: #17352c;
+}
 
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      min-height: 100%;
-      font-family: Arial, sans-serif;
-      background: #eef3f0;
-      color: #17352c;
-    }
+body { padding: 10px; }
 
-    body {
-      padding: 10px;
-    }
+header {
+  background: #174b3b;
+  color: white;
+  padding: 16px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
 
-    header {
-      background: #174b3b;
-      color: white;
-      padding: 16px;
-      border-radius: 12px;
-      margin-bottom: 12px;
-    }
+h2 { margin: 0 0 6px; }
 
-    h2 {
-      margin: 0 0 6px;
-    }
+#status {
+  font-size: 13px;
+  margin-top: 10px;
+  line-height: 1.5;
+}
 
-    #status {
-      font-size: 13px;
-      margin-top: 10px;
-      line-height: 1.5;
-    }
+.card {
+  background: white;
+  padding: 14px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  box-shadow: 0 2px 7px rgba(0,0,0,0.08);
+}
 
-    .card {
-      background: white;
-      padding: 14px;
-      margin-bottom: 12px;
-      border-radius: 12px;
-      box-shadow: 0 2px 7px rgba(0,0,0,0.08);
-    }
+.card-title {
+  font-size: 13px;
+  color: #52645c;
+  margin-bottom: 8px;
+  font-weight: bold;
+}
 
-    .card-title {
-      font-size: 13px;
-      color: #52645c;
-      margin-bottom: 8px;
-      font-weight: bold;
-    }
+.result {
+  font-size: 19px;
+  font-weight: bold;
+  color: #174b3b;
+  line-height: 1.5;
+}
 
-    .result {
-      font-size: 19px;
-      font-weight: bold;
-      color: #174b3b;
-      line-height: 1.5;
-    }
+.small-result {
+  font-size: 17px;
+  font-weight: bold;
+  color: #b56a00;
+  line-height: 1.5;
+}
 
-    .small-result {
-      font-size: 17px;
-      font-weight: bold;
-      color: #b56a00;
-      line-height: 1.5;
-    }
+#map {
+  width: 100%;
+  height: 65vh;
+  min-height: 520px;
+  max-height: 760px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #dce7df;
+}
 
-    #map {
-      width: 100%;
-      height: 65vh;
-      min-height: 520px;
-      max-height: 760px;
-      border-radius: 10px;
-      overflow: hidden;
-      background: #dce7df;
-    }
+/* GAME HUD */
 
-    .map-controls {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 12px;
-    }
+.map-controls {
+  margin-top: 14px;
+  padding: 14px;
+  background: linear-gradient(145deg, #101d2c, #1b3045);
+  border: 1px solid #38536b;
+  border-radius: 14px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.25);
+}
 
-    .map-controls button {
-      background: #174b3b;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      padding: 13px 8px;
-      font-size: 14px;
-      font-weight: bold;
-      min-height: 48px;
-      cursor: pointer;
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-    }
+.hud-title {
+  color: #7dd3fc;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
 
-    .map-controls button:active {
-      background: #28765c;
-      transform: scale(0.97);
-    }
+.hud-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 9px;
+}
 
-    .map-controls .reset-button {
-      grid-column: 1 / -1;
-      background: #52645c;
-    }
+.hud-row.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 
-    #mapStatus {
-      font-size: 12px;
-      color: #52645c;
-      margin-top: 9px;
-      line-height: 1.5;
-    }
+.map-controls button {
+  background: linear-gradient(145deg, #29445e, #1c3045);
+  color: #e8f5ff;
+  border: 1px solid #52718d;
+  border-radius: 9px;
+  padding: 13px 5px;
+  min-height: 48px;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
 
-    #debug {
-      background: #e8f0ec;
-      padding: 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      overflow-wrap: anywhere;
-    }
+.map-controls button:active {
+  background: #087eaa;
+  border-color: #67d9ff;
+  transform: scale(0.96);
+}
 
-    .notice {
-      font-size: 12px;
-      color: #52645c;
-      line-height: 1.6;
-    }
+.map-controls .reset-button {
+  width: 100%;
+  margin-top: 5px;
+  background: linear-gradient(145deg, #963f4b, #652c39);
+  border: 1px solid #d47782;
+  color: white;
+  letter-spacing: 1px;
+}
 
-    .legend {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      margin-top: 10px;
-      color: #52645c;
-    }
+#mapStatus {
+  font-size: 12px;
+  color: #52645c;
+  margin-top: 9px;
+  line-height: 1.5;
+}
 
-    .shadow-symbol {
-      width: 18px;
-      height: 18px;
-      background: rgba(0,0,0,0.35);
-      border-radius: 3px;
-    }
+#debug {
+  background: #e8f0ec;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
 
-    .building-symbol {
-      width: 18px;
-      height: 18px;
-      background: #aab5aa;
-      border: 1px solid #758579;
-      border-radius: 3px;
-    }
-  </style>
+.notice {
+  font-size: 12px;
+  color: #52645c;
+  line-height: 1.6;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-top: 10px;
+  color: #52645c;
+}
+
+.shadow-symbol {
+  width: 18px;
+  height: 18px;
+  background: rgba(0,0,0,0.35);
+  border-radius: 3px;
+}
+
+.building-symbol {
+  width: 18px;
+  height: 18px;
+  background: #aab5aa;
+  border: 1px solid #758579;
+  border-radius: 3px;
+}
+</style>
 </head>
 
 <body>
 
-  <header>
-    <h2>ShadeMap Iloilo</h2>
-    <div>Estimate / Predict Mode</div>
-    <div id="status">Waiting for date and time...</div>
-  </header>
+<header>
+  <h2>ShadeMap Iloilo</h2>
+  <div>Estimate / Predict Mode</div>
+  <div id="status">Waiting for date and time...</div>
+</header>
 
-  <section class="card">
-    <div class="card-title">SOLAR SHADOW MAP</div>
+<section class="card">
+  <div class="card-title">SOLAR SHADOW MAP</div>
 
-    <div id="map"></div>
+  <div id="map"></div>
 
-    <div class="map-controls">
+  <div class="map-controls">
+    <div class="hud-title">◈ CAMERA CONTROL SYSTEM</div>
 
-      <button data-action="zoomIn">＋ Zoom In</button>
-      <button data-action="zoomOut">－ Zoom Out</button>
-
-      <button data-action="rotateLeft">↶ Rotate Left</button>
-      <button data-action="rotateRight">↷ Rotate Right</button>
-
-      <button data-action="tiltUp">↑ Tilt Up</button>
-      <button data-action="tiltDown">↓ Tilt Down</button>
-
-      <button data-action="moveLeft">← Move Left</button>
-      <button data-action="moveRight">→ Move Right</button>
-
-      <button class="reset-button" data-action="reset">
-        Reset View
-      </button>
-
+    <div class="hud-row">
+      <button data-action="zoomIn">＋ ZOOM IN</button>
+      <button data-action="zoomOut">－ ZOOM OUT</button>
     </div>
 
-    <div class="legend">
-      <span class="building-symbol"></span>
-      3D Buildings
+    <div class="hud-row">
+      <button data-action="rotateLeft">↶ ROTATE LEFT</button>
+      <button data-action="rotateRight">↷ ROTATE RIGHT</button>
     </div>
 
-    <div class="legend">
-      <span class="shadow-symbol"></span>
-      Simulated Building Shadows
+    <div class="hud-row">
+      <button data-action="moveLeft">← MOVE LEFT</button>
+      <button data-action="moveRight">MOVE RIGHT →</button>
     </div>
 
-    <div id="mapStatus">
-      Loading Iloilo City map...
+    <div class="hud-row">
+      <button data-action="tiltUp">↑ TILT UP</button>
+      <button data-action="tiltDown">↓ TILT DOWN</button>
     </div>
-  </section>
-
-  <section class="card">
-    <div class="card-title">LOCATION</div>
-    <div class="result">Iloilo City</div>
-    <div style="font-size:13px;color:#52645c;">
-      Philippines
-    </div>
-  </section>
-
-  <section class="card">
-    <div class="card-title">SUN DIRECTION</div>
-    <div class="result" id="sunDirection">Not calculated</div>
-  </section>
-
-  <section class="card">
-    <div class="card-title">SUN ELEVATION</div>
-    <div class="result" id="sunElevation">Not calculated</div>
-  </section>
-
-  <section class="card">
-    <div class="card-title">EXPECTED SHADOW DIRECTION</div>
-    <div class="small-result" id="shadowDirection">
-      Not calculated
-    </div>
-  </section>
-
-  <section class="card">
-    <div class="card-title">CONNECTION DIAGNOSTIC</div>
-    <div id="debug">Checking App Inventor connection...</div>
-  </section>
-
-  <section class="card">
-    <div class="notice">
-      <strong>Important Notice</strong><br><br>
-      This application provides an approximate solar-position
-      calculation based on the selected date, time, and location.
-
-      Building shadows are simulated using available building
-      footprints and estimated building heights where necessary.
-
-      The displayed shadows are not verified real-world shadows.
-      The simulation does not account for every tree, structure,
-      terrain feature, or obstruction.
-      It does not measure ground temperature or predict actual
-      outdoor temperatures.
-    </div>
-  </section>
-
-  <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
-
-  <script type="module">
-
-    import { WallShadowLayer } from "./ao-shadow.mjs";
-
-    // LOCATION AND TIME SETTINGS
-
-    const latitude = 10.73050;
-    const longitude = 122.53665;
-    const timeZoneOffset = 8;
-
-    let lastMessage = "";
-    let map = null;
-    let shadowLayer = null;
-    let mapReady = false;
-    let lastSolarResult = null;
-
-    // CONTINUOUS BUTTON CONTROL
-
-    let holdInterval = null;
-    let activePointer = null;
-
-    function performMapAction(action) {
-
-      if (!map) return;
 
-      switch (action) {
+    <button class="reset-button" data-action="reset">
+      ⟲ RESET VIEW
+    </button>
+  </div>
+
+  <div class="legend">
+    <span class="building-symbol"></span>
+    3D Buildings
+  </div>
+
+  <div class="legend">
+    <span class="shadow-symbol"></span>
+    Simulated Building Shadows
+  </div>
 
-        case "zoomIn":
-          map.setZoom(
-            Math.min(map.getZoom() + 0.15, 20)
-          );
-          break;
+  <div id="mapStatus">Loading Iloilo City map...</div>
+</section>
+
+<section class="card">
+  <div class="card-title">LOCATION</div>
+  <div class="result">Iloilo City</div>
+  <div style="font-size:13px;color:#52645c;">Philippines</div>
+</section>
 
-        case "zoomOut":
-          map.setZoom(
-            Math.max(map.getZoom() - 0.15, 3)
-          );
-          break;
-
-        case "rotateLeft":
-          map.setBearing(
-            map.getBearing() - 2
-          );
-          break;
-
-        case "rotateRight":
-          map.setBearing(
-            map.getBearing() + 2
-          );
-          break;
-
-        case "tiltUp":
-          map.setPitch(
-            Math.min(map.getPitch() + 1.5, 85)
-          );
-          break;
-
-        case "tiltDown":
-          map.setPitch(
-            Math.max(map.getPitch() - 1.5, 0)
-          );
-          break;
-
-        case "moveLeft":
-          map.panBy([-25, 0], { duration: 0 });
-          break;
-
-        case "moveRight":
-          map.panBy([25, 0], { duration: 0 });
-          break;
-
-        case "reset":
-          map.easeTo({
-            center: [122.5621, 10.7202],
-            zoom: 12.3,
-            pitch: 55,
-            bearing: -15,
-            duration: 700
-          });
-          break;
-      }
-    }
-
-    function stopHolding() {
-
-      if (holdInterval !== null) {
-        clearInterval(holdInterval);
-        holdInterval = null;
-      }
-
-      activePointer = null;
-    }
-
-    function setupMapButtons() {
-
-      const buttons =
-        document.querySelectorAll(".map-controls button");
-
-      buttons.forEach(function(button) {
-
-        const action = button.dataset.action;
-
-        if (action === "reset") {
-
-          button.addEventListener("click", function() {
-            performMapAction("reset");
-          });
-
-          return;
-        }
-
-        button.addEventListener("contextmenu", function(event) {
-          event.preventDefault();
-        });
-
-        button.addEventListener("pointerdown", function(event) {
-
-          event.preventDefault();
-
-          if (activePointer !== null) return;
-
-          activePointer = event.pointerId;
-
-          button.setPointerCapture(event.pointerId);
-
-          // Perform the first movement immediately.
-          performMapAction(action);
-
-          // Continue moving while the button is held.
-          holdInterval = setInterval(function() {
-            performMapAction(action);
-          }, 100);
-
-        });
-
-        button.addEventListener("pointerup", function(event) {
-
-          if (event.pointerId === activePointer) {
-            stopHolding();
-          }
-
-        });
-
-        button.addEventListener("pointercancel", stopHolding);
-
-        button.addEventListener("lostpointercapture", stopHolding);
-
-      });
-
-      window.addEventListener("pointerup", stopHolding);
-      window.addEventListener("blur", stopHolding);
-    }
-
-    setupMapButtons();
-
-    // CONNECTION DIAGNOSTIC
-
-    function debugMessage(message) {
-
-      document.getElementById("debug").textContent =
-        "Connection test: " + message;
-    }
-
-    // COMPASS DIRECTIONS
-
-    function directionName(degrees) {
-
-      const directions = [
-        "North",
-        "Northeast",
-        "East",
-        "Southeast",
-        "South",
-        "Southwest",
-        "West",
-        "Northwest"
-      ];
-
-      const normalized =
-        ((degrees % 360) + 360) % 360;
-
-      const index =
-        Math.round(normalized / 45) % 8;
-
-      return directions[index];
-    }
-
-    // MAP INITIALIZATION
-
-    function initializeMap() {
-
-      const mapStatus =
-        document.getElementById("mapStatus");
-
-      if (typeof maplibregl === "undefined") {
-
-        mapStatus.textContent =
-          "MapLibre failed to load.";
-
-        return;
-      }
-
-      map = new maplibregl.Map({
-
-        container: "map",
-
-        style: "https://tiles.openfreemap.org/styles/bright",
-
+<section class="card">
+  <div class="card-title">SUN DIRECTION</div>
+  <div class="result" id="sunDirection">Not calculated</div>
+</section>
+
+<section class="card">
+  <div class="card-title">SUN ELEVATION</div>
+  <div class="result" id="sunElevation">Not calculated</div>
+</section>
+
+<section class="card">
+  <div class="card-title">EXPECTED SHADOW DIRECTION</div>
+  <div class="small-result" id="shadowDirection">Not calculated</div>
+</section>
+
+<section class="card">
+  <div class="card-title">CONNECTION DIAGNOSTIC</div>
+  <div id="debug">Checking App Inventor connection...</div>
+</section>
+
+<section class="card">
+  <div class="notice">
+    <strong>Important Notice</strong><br><br>
+    This application provides an approximate solar-position
+    calculation based on the selected date, time, and location.
+
+    Building shadows are simulated using available building
+    footprints and estimated building heights where necessary.
+
+    The displayed shadows are not verified real-world shadows.
+    The simulation does not account for every tree, structure,
+    terrain feature, or obstruction. It does not measure ground
+    temperature or predict actual outdoor temperatures.
+  </div>
+</section>
+
+<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+
+<script type="module">
+
+import { WallShadowLayer } from "./ao-shadow.mjs";
+
+// LOCATION AND TIME
+
+const latitude = 10.73050;
+const longitude = 122.53665;
+const timeZoneOffset = 8;
+
+let lastMessage = "";
+let map = null;
+let shadowLayer = null;
+let mapReady = false;
+let lastSolarResult = null;
+
+// CAMERA CONTROLS
+
+let holdInterval = null;
+let activeButton = null;
+
+function performMapAction(action) {
+  if (!map) return;
+
+  switch (action) {
+
+    case "zoomIn":
+      map.setZoom(Math.min(map.getZoom() + 0.15, 20));
+      break;
+
+    case "zoomOut":
+      map.setZoom(Math.max(map.getZoom() - 0.15, 3));
+      break;
+
+    // Corrected rotation directions
+    case "rotateLeft":
+      map.setBearing(map.getBearing() + 2);
+      break;
+
+    case "rotateRight":
+      map.setBearing(map.getBearing() - 2);
+      break;
+
+    // Corrected tilt directions
+    case "tiltUp":
+      map.setPitch(Math.max(map.getPitch() - 1.5, 0));
+      break;
+
+    case "tiltDown":
+      map.setPitch(Math.min(map.getPitch() + 1.5, 85));
+      break;
+
+    case "moveLeft":
+      map.panBy([-25, 0], { duration: 0 });
+      break;
+
+    case "moveRight":
+      map.panBy([25, 0], { duration: 0 });
+      break;
+
+    case "reset":
+      map.easeTo({
         center: [122.5621, 10.7202],
-
         zoom: 12.3,
-
         pitch: 55,
-
         bearing: -15,
-
-        maxPitch: 85
-
+        duration: 700
       });
+      break;
+  }
+}
 
-      map.dragPan.enable();
-      map.touchZoomRotate.enable();
-      map.touchPitch.enable();
-      map.scrollZoom.enable();
-      map.doubleClickZoom.enable();
+function stopHolding() {
+  if (holdInterval !== null) {
+    clearInterval(holdInterval);
+    holdInterval = null;
+  }
 
-      map.addControl(
-        new maplibregl.NavigationControl({
-          visualizePitch: true
-        }),
-        "top-right"
-      );
+  activeButton = null;
+}
 
-      map.addControl(
-        new maplibregl.ScaleControl(),
-        "bottom-left"
-      );
+function setupMapButtons() {
+  const buttons = document.querySelectorAll(
+    ".map-controls button"
+  );
 
-      map.on("error", function(event) {
+  buttons.forEach(function(button) {
+    const action = button.dataset.action;
 
-        console.error("Map error:", event.error);
-
-        mapStatus.textContent =
-          "Map resource error. Check your internet connection.";
+    if (action === "reset") {
+      button.addEventListener("click", function() {
+        performMapAction("reset");
       });
+      return;
+    }
 
-      map.on("load", function() {
+    button.addEventListener("contextmenu", function(event) {
+      event.preventDefault();
+    });
 
-        try {
+    function startHolding(event) {
+      event.preventDefault();
 
-          map.addSource("openfreemap-buildings", {
+      if (activeButton !== null) return;
 
-            type: "vector",
+      activeButton = button;
 
-            url: "https://tiles.openfreemap.org/planet"
+      performMapAction(action);
 
-          });
-
-          const layers = map.getStyle().layers;
-
-          let labelLayerId;
-
-          for (let i = 0; i < layers.length; i++) {
-
-            if (
-              layers[i].type === "symbol" &&
-              layers[i].layout &&
-              layers[i].layout["text-field"]
-            ) {
-
-              labelLayerId = layers[i].id;
-
-              break;
-            }
-          }
-
-          map.addLayer({
-
-            id: "3d-buildings",
-
-            source: "openfreemap-buildings",
-
-            "source-layer": "building",
-
-            type: "fill-extrusion",
-
-            minzoom: 14,
-
-            paint: {
-
-              "fill-extrusion-color": "#aab5aa",
-
-              "fill-extrusion-height": [
-                "coalesce",
-                ["get", "render_height"],
-                12
-              ],
-
-              "fill-extrusion-base": [
-                "coalesce",
-                ["get", "render_min_height"],
-                0
-              ],
-
-              "fill-extrusion-opacity": 0.85
-
-            }
-
-          }, labelLayerId);
-
-          shadowLayer = new WallShadowLayer({
-
-            id: "iloilo-wall-shadows",
-
-            buildingsLayerId: "3d-buildings",
-
-            sourceId: "openfreemap-buildings",
-
-            minZoom: 15,
-
-            maxZoom: 20,
-
-            heightScale: 0.38,
-
-            shadowOffset: [-0.5, 0.5],
-
-            shadowAlpha: 0.40,
-
-            shadowBlur: 2.0,
-
-            groundFx: true,
-
-            wallShade: true,
-
-            sdfResolution: 512
-
-          });
-
-          map.addLayer(shadowLayer, "3d-buildings");
-
-          mapReady = true;
-
-          mapStatus.textContent =
-            "Iloilo City map loaded. Zoom in to level 15 or closer to view simulated shadows.";
-
-          if (lastSolarResult) {
-            updateShadowMap(lastSolarResult);
-          }
-
-          map.resize();
-
-        } catch(error) {
-
-          console.error("Map setup error:", error);
-
-          mapStatus.textContent =
-            "Map loaded, but the 3D shadow setup failed: " +
-            error.message;
+      holdInterval = setInterval(function() {
+        if (activeButton === button) {
+          performMapAction(action);
         }
+      }, 100);
+    }
+
+    function releaseHolding() {
+      if (activeButton === button) {
+        stopHolding();
+      }
+    }
+
+    button.addEventListener("pointerdown", startHolding);
+    button.addEventListener("pointerup", releaseHolding);
+    button.addEventListener("pointercancel", releaseHolding);
+    button.addEventListener("lostpointercapture", releaseHolding);
+    button.addEventListener("pointerleave", releaseHolding);
+
+  });
+
+  window.addEventListener("pointerup", stopHolding);
+  window.addEventListener("blur", stopHolding);
+  document.addEventListener("visibilitychange", function() {
+    if (document.hidden) stopHolding();
+  });
+}
+
+setupMapButtons();
+
+// CONNECTION DIAGNOSTIC
+
+function debugMessage(message) {
+  document.getElementById("debug").textContent =
+    "Connection test: " + message;
+}
+
+// COMPASS DIRECTIONS
+
+function directionName(degrees) {
+  const directions = [
+    "North", "Northeast", "East", "Southeast",
+    "South", "Southwest", "West", "Northwest"
+  ];
+
+  const normalized = ((degrees % 360) + 360) % 360;
+  const index = Math.round(normalized / 45) % 8;
+
+  return directions[index];
+}
+
+// MAP INITIALIZATION
+
+function initializeMap() {
+  const mapStatus = document.getElementById("mapStatus");
+
+  if (typeof maplibregl === "undefined") {
+    mapStatus.textContent = "MapLibre failed to load.";
+    return;
+  }
+
+  map = new maplibregl.Map({
+    container: "map",
+    style: "https://tiles.openfreemap.org/styles/bright",
+    center: [122.5621, 10.7202],
+    zoom: 12.3,
+    pitch: 55,
+    bearing: -15,
+    maxPitch: 85
+  });
+
+  map.dragPan.enable();
+  map.touchZoomRotate.enable();
+  map.touchPitch.enable();
+  map.scrollZoom.enable();
+  map.doubleClickZoom.enable();
+
+  map.addControl(
+    new maplibregl.NavigationControl({
+      visualizePitch: true
+    }),
+    "top-right"
+  );
+
+  map.addControl(
+    new maplibregl.ScaleControl(),
+    "bottom-left"
+  );
+
+  map.on("error", function(event) {
+    console.error("Map error:", event.error);
+    mapStatus.textContent =
+      "Map resource error. Check your internet connection.";
+  });
+
+  map.on("load", function() {
+    try {
+      map.addSource("openfreemap-buildings", {
+        type: "vector",
+        url: "https://tiles.openfreemap.org/planet"
       });
+
+      const layers = map.getStyle().layers;
+      let labelLayerId;
+
+      for (let i = 0; i < layers.length; i++) {
+        if (
+          layers[i].type === "symbol" &&
+          layers[i].layout &&
+          layers[i].layout["text-field"]
+        ) {
+          labelLayerId = layers[i].id;
+          break;
+        }
+      }
+
+      map.addLayer({
+        id: "3d-buildings",
+        source: "openfreemap-buildings",
+        "source-layer": "building",
+        type: "fill-extrusion",
+        minzoom: 14,
+        paint: {
+          "fill-extrusion-color": "#aab5aa",
+          "fill-extrusion-height": [
+            "coalesce", ["get", "render_height"], 12
+          ],
+          "fill-extrusion-base": [
+            "coalesce", ["get", "render_min_height"], 0
+          ],
+          "fill-extrusion-opacity": 0.85
+        }
+      }, labelLayerId);
+
+      shadowLayer = new WallShadowLayer({
+        id: "iloilo-wall-shadows",
+        buildingsLayerId: "3d-buildings",
+        sourceId: "openfreemap-buildings",
+        minZoom: 15,
+        maxZoom: 20,
+        heightScale: 0.38,
+        shadowOffset: [-0.5, 0.5],
+        shadowAlpha: 0.40,
+        shadowBlur: 2.0,
+        groundFx: true,
+        wallShade: true,
+        sdfResolution: 512
+      });
+
+      map.addLayer(shadowLayer, "3d-buildings");
+
+      mapReady = true;
+
+      mapStatus.textContent =
+        "Iloilo City map loaded. Zoom in to level 15 or closer to view simulated shadows.";
+
+      if (lastSolarResult) {
+        updateShadowMap(lastSolarResult);
+      }
+
+      map.resize();
+
+    } catch(error) {
+      console.error("Map setup error:", error);
+
+      mapStatus.textContent =
+        "Map loaded, but the 3D shadow setup failed: " +
+        error.message;
     }
-
-    // SOLAR CALCULATION
-
-    function calculateSun(date, time) {
-
-      const dateParts = date.split("/");
-      const timeParts = time.split(":");
-
-      if (
-        dateParts.length !== 3 ||
-        timeParts.length !== 2
-      ) {
-
-        throw new Error("Invalid date or time format.");
-      }
-
-      const month = Number(dateParts[0]);
-      const day = Number(dateParts[1]);
-      const year = Number(dateParts[2]);
-
-      const hour = Number(timeParts[0]);
-      const minute = Number(timeParts[1]);
-
-      if (
-        !Number.isInteger(month) ||
-        !Number.isInteger(day) ||
-        !Number.isInteger(year) ||
-        !Number.isInteger(hour) ||
-        !Number.isInteger(minute) ||
-        month < 1 || month > 12 ||
-        day < 1 || day > 31 ||
-        hour < 0 || hour > 23 ||
-        minute < 0 || minute > 59
-      ) {
-
-        throw new Error("Invalid date or time.");
-      }
-
-      const selectedDate = new Date(
-        Date.UTC(year, month - 1, day)
-      );
-
-      if (
-        selectedDate.getUTCFullYear() !== year ||
-        selectedDate.getUTCMonth() !== month - 1 ||
-        selectedDate.getUTCDate() !== day
-      ) {
-
-        throw new Error("Please select a valid date.");
-      }
-
-      const dayOfYear = Math.floor(
-        (
-          Date.UTC(year, month - 1, day) -
-          Date.UTC(year, 0, 0)
-        ) / 86400000
-      );
-
-      const decimalHour = hour + minute / 60;
-
-      const gamma =
-        (2 * Math.PI / 365) *
-        (
-          dayOfYear - 1 +
-          (decimalHour - 12) / 24
-        );
-
-      const equationTime =
-        229.18 * (
-          0.000075 +
-          0.001868 * Math.cos(gamma) -
-          0.032077 * Math.sin(gamma) -
-          0.014615 * Math.cos(2 * gamma) -
-          0.040849 * Math.sin(2 * gamma)
-        );
-
-      const declination =
-        0.006918 -
-        0.399912 * Math.cos(gamma) +
-        0.070257 * Math.sin(gamma) -
-        0.006758 * Math.cos(2 * gamma) +
-        0.000907 * Math.sin(2 * gamma) -
-        0.002697 * Math.cos(3 * gamma) +
-        0.00148 * Math.sin(3 * gamma);
-
-      const timeOffset =
-        equationTime +
-        4 * longitude -
-        60 * timeZoneOffset;
-
-      const trueSolarMinutes =
-        hour * 60 +
-        minute +
-        timeOffset;
-
-      const hourAngle =
-        (trueSolarMinutes / 4 - 180) *
-        Math.PI / 180;
-
-      const latitudeRadians =
-        latitude * Math.PI / 180;
-
-      const sinElevation =
-        Math.sin(latitudeRadians) *
-        Math.sin(declination) +
-        Math.cos(latitudeRadians) *
-        Math.cos(declination) *
-        Math.cos(hourAngle);
-
-      const elevationRadians = Math.asin(
-        Math.max(-1, Math.min(1, sinElevation))
-      );
-
-      const elevation =
-        elevationRadians * 180 / Math.PI;
-
-      const azimuthRadians = Math.atan2(
-        Math.sin(hourAngle),
-        Math.cos(hourAngle) *
-        Math.sin(latitudeRadians) -
-        Math.tan(declination) *
-        Math.cos(latitudeRadians)
-      );
-
-      const azimuth =
-        (azimuthRadians * 180 / Math.PI + 180 + 360) % 360;
-
-      return {
-        elevation: elevation,
-        azimuth: azimuth
-      };
-    }
-
-    // UPDATE SHADOW MAP
-
-    function updateShadowMap(sun) {
-
-      if (!mapReady || !shadowLayer) {
-        return;
-      }
-
-      if (sun.elevation <= 0) {
-
-        shadowLayer.enabled = false;
-
-        document.getElementById("mapStatus").textContent =
-          "The Sun is below the horizon. No daylight shadow simulation is available.";
-
-        map.triggerRepaint();
-
-        return;
-      }
-
-      const shadowAzimuth =
-        (sun.azimuth + 180) % 360;
-
-      const radians =
-        shadowAzimuth * Math.PI / 180;
-
-      shadowLayer.shadowOffset = [
-        -Math.sin(radians),
-        -Math.cos(radians)
-      ];
-
-      const elevationRadians =
-        sun.elevation * Math.PI / 180;
-
-      const lengthFactor =
-        0.38 / Math.tan(elevationRadians);
-
-      shadowLayer.heightScale =
-        Math.max(0.12, Math.min(2.5, lengthFactor));
-
-      shadowLayer.enabled = true;
-
-      mapStatusText();
-
-      map.triggerRepaint();
-    }
-
-    function mapStatusText() {
-
-      document.getElementById("mapStatus").textContent =
-        "Simulated shadows updated. Zoom in to level 15 or closer to view building details.";
-    }
-
-    // DISPLAY RESULTS
-
-    function displayEstimate(date, time) {
-
-      const sun = calculateSun(date, time);
-
-      const sunDirection =
-        document.getElementById("sunDirection");
-
-      const sunElevation =
-        document.getElementById("sunElevation");
-
-      const shadowDirection =
-        document.getElementById("shadowDirection");
-
-      document.getElementById("status").textContent =
-        "Selected: " + date + " at " + time;
-
-      if (sun.elevation <= 0) {
-
-        sunDirection.textContent =
-          "Below the horizon";
-
-        sunElevation.textContent =
-          sun.elevation.toFixed(1) + "°";
-
-        shadowDirection.textContent =
-          "No daylight shadow estimate available";
-
-        lastSolarResult = sun;
-
-        updateShadowMap(sun);
-
-        return;
-      }
-
-      const shadowAzimuth =
-        (sun.azimuth + 180) % 360;
-
-      sunDirection.textContent =
-        directionName(sun.azimuth) +
-        " (" + sun.azimuth.toFixed(1) + "°)";
-
-      sunElevation.textContent =
-        sun.elevation.toFixed(1) + "°";
-
-      shadowDirection.textContent =
-        directionName(shadowAzimuth) +
-        " (" + shadowAzimuth.toFixed(1) + "°)";
-
-      lastSolarResult = sun;
-
-      updateShadowMap(sun);
-    }
-
-    // RECEIVE APP INVENTOR MESSAGE
-
-    function readAppInventorMessage() {
-
-      if (!window.AppInventor) {
-
-        debugMessage("App Inventor bridge unavailable.");
-
-        return;
-      }
-
-      if (
-        typeof window.AppInventor.getWebViewString !==
-        "function"
-      ) {
-
-        debugMessage("Message-reading function unavailable.");
-
-        return;
-      }
-
-      let message;
-
-      try {
-
-        message =
-          window.AppInventor.getWebViewString();
-
-      } catch(error) {
-
-        debugMessage("Reading error: " + error.message);
-
-        return;
-      }
-
-      debugMessage(
-        "Bridge available. Value received: " +
-        (message || "(empty)")
-      );
-
-      if (
-        !message ||
-        !message.startsWith("SHADOW|") ||
-        message === lastMessage
-      ) {
-
-        return;
-      }
-
-      const fields = message.split("|");
-
-      if (fields.length < 3) {
-
-        document.getElementById("status").textContent =
-          "Invalid message format.";
-
-        return;
-      }
-
-      try {
-
-        displayEstimate(fields[1], fields[2]);
-
-        lastMessage = message;
-
-      } catch(error) {
-
-        document.getElementById("status").textContent =
-          "Calculation error: " + error.message;
-      }
-    }
-
-    // START MAP AND MESSAGE CHECK
-
-    initializeMap();
-
-    readAppInventorMessage();
-
-    setInterval(
-      readAppInventorMessage,
-      1000
+  });
+}
+
+// SOLAR CALCULATION
+
+function calculateSun(date, time) {
+  const dateParts = date.split("/");
+  const timeParts = time.split(":");
+
+  if (dateParts.length !== 3 || timeParts.length !== 2) {
+    throw new Error("Invalid date or time format.");
+  }
+
+  const month = Number(dateParts[0]);
+  const day = Number(dateParts[1]);
+  const year = Number(dateParts[2]);
+
+  const hour = Number(timeParts[0]);
+  const minute = Number(timeParts[1]);
+
+  if (
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    !Number.isInteger(year) ||
+    !Number.isInteger(hour) ||
+    !Number.isInteger(minute) ||
+    month < 1 || month > 12 ||
+    day < 1 || day > 31 ||
+    hour < 0 || hour > 23 ||
+    minute < 0 || minute > 59
+  ) {
+    throw new Error("Invalid date or time.");
+  }
+
+  const selectedDate = new Date(
+    Date.UTC(year, month - 1, day)
+  );
+
+  if (
+    selectedDate.getUTCFullYear() !== year ||
+    selectedDate.getUTCMonth() !== month - 1 ||
+    selectedDate.getUTCDate() !== day
+  ) {
+    throw new Error("Please select a valid date.");
+  }
+
+  const dayOfYear = Math.floor(
+    (
+      Date.UTC(year, month - 1, day) -
+      Date.UTC(year, 0, 0)
+    ) / 86400000
+  );
+
+  const decimalHour = hour + minute / 60;
+
+  const gamma = (2 * Math.PI / 365) *
+    (
+      dayOfYear - 1 +
+      (decimalHour - 12) / 24
     );
 
-  </script>
+  const equationTime = 229.18 * (
+    0.000075 +
+    0.001868 * Math.cos(gamma) -
+    0.032077 * Math.sin(gamma) -
+    0.014615 * Math.cos(2 * gamma) -
+    0.040849 * Math.sin(2 * gamma)
+  );
 
+  const declination =
+    0.006918 -
+    0.399912 * Math.cos(gamma) +
+    0.070257 * Math.sin(gamma) -
+    0.006758 * Math.cos(2 * gamma) +
+    0.000907 * Math.sin(2 * gamma) -
+    0.002697 * Math.cos(3 * gamma) +
+    0.00148 * Math.sin(3 * gamma);
+
+  const timeOffset =
+    equationTime + 4 * longitude - 60 * timeZoneOffset;
+
+  const trueSolarMinutes =
+    hour * 60 + minute + timeOffset;
+
+  const hourAngle =
+    (trueSolarMinutes / 4 - 180) * Math.PI / 180;
+
+  const latitudeRadians = latitude * Math.PI / 180;
+
+  const sinElevation =
+    Math.sin(latitudeRadians) * Math.sin(declination) +
+    Math.cos(latitudeRadians) * Math.cos(declination) *
+    Math.cos(hourAngle);
+
+  const elevationRadians = Math.asin(
+    Math.max(-1, Math.min(1, sinElevation))
+  );
+
+  const elevation = elevationRadians * 180 / Math.PI;
+
+  const azimuthRadians = Math.atan2(
+    Math.sin(hourAngle),
+    Math.cos(hourAngle) * Math.sin(latitudeRadians) -
+    Math.tan(declination) * Math.cos(latitudeRadians)
+  );
+
+  const azimuth =
+    (azimuthRadians * 180 / Math.PI + 180 + 360) % 360;
+
+  return {
+    elevation: elevation,
+    azimuth: azimuth
+  };
+}
+
+// UPDATE SHADOW MAP
+
+function updateShadowMap(sun) {
+  if (!mapReady || !shadowLayer) return;
+
+  if (sun.elevation <= 0) {
+    shadowLayer.enabled = false;
+
+    document.getElementById("mapStatus").textContent =
+      "The Sun is below the horizon. No daylight shadow simulation is available.";
+
+    map.triggerRepaint();
+    return;
+  }
+
+  const shadowAzimuth = (sun.azimuth + 180) % 360;
+  const radians = shadowAzimuth * Math.PI / 180;
+
+  shadowLayer.shadowOffset = [
+    -Math.sin(radians),
+    -Math.cos(radians)
+  ];
+
+  const elevationRadians = sun.elevation * Math.PI / 180;
+  const lengthFactor = 0.38 / Math.tan(elevationRadians);
+
+  shadowLayer.heightScale =
+    Math.max(0.12, Math.min(2.5, lengthFactor));
+
+  shadowLayer.enabled = true;
+
+  mapStatusText();
+  map.triggerRepaint();
+}
+
+function mapStatusText() {
+  document.getElementById("mapStatus").textContent =
+    "Simulated shadows updated. Zoom in to level 15 or closer to view building details.";
+}
+
+// DISPLAY RESULTS
+
+function displayEstimate(date, time) {
+  const sun = calculateSun(date, time);
+
+  const sunDirection = document.getElementById("sunDirection");
+  const sunElevation = document.getElementById("sunElevation");
+  const shadowDirection = document.getElementById("shadowDirection");
+
+  document.getElementById("status").textContent =
+    "Selected: " + date + " at " + time;
+
+  if (sun.elevation <= 0) {
+    sunDirection.textContent = "Below the horizon";
+    sunElevation.textContent = sun.elevation.toFixed(1) + "°";
+    shadowDirection.textContent =
+      "No daylight shadow estimate available";
+
+    lastSolarResult = sun;
+    updateShadowMap(sun);
+    return;
+  }
+
+  const shadowAzimuth = (sun.azimuth + 180) % 360;
+
+  sunDirection.textContent =
+    directionName(sun.azimuth) +
+    " (" + sun.azimuth.toFixed(1) + "°)";
+
+  sunElevation.textContent =
+    sun.elevation.toFixed(1) + "°";
+
+  shadowDirection.textContent =
+    directionName(shadowAzimuth) +
+    " (" + shadowAzimuth.toFixed(1) + "°)";
+
+  lastSolarResult = sun;
+  updateShadowMap(sun);
+}
+
+// RECEIVE APP INVENTOR MESSAGE
+
+function readAppInventorMessage() {
+  if (!window.AppInventor) {
+    debugMessage("App Inventor bridge unavailable.");
+    return;
+  }
+
+  if (
+    typeof window.AppInventor.getWebViewString !== "function"
+  ) {
+    debugMessage("Message-reading function unavailable.");
+    return;
+  }
+
+  let message;
+
+  try {
+    message = window.AppInventor.getWebViewString();
+  } catch(error) {
+    debugMessage("Reading error: " + error.message);
+    return;
+  }
+
+  debugMessage(
+    "Bridge available. Value received: " +
+    (message || "(empty)")
+  );
+
+  if (
+    !message ||
+    !message.startsWith("SHADOW|") ||
+    message === lastMessage
+  ) {
+    return;
+  }
+
+  const fields = message.split("|");
+
+  if (fields.length < 3) {
+    document.getElementById("status").textContent =
+      "Invalid message format.";
+    return;
+  }
+
+  try {
+    displayEstimate(fields[1], fields[2]);
+    lastMessage = message;
+  } catch(error) {
+    document.getElementById("status").textContent =
+      "Calculation error: " + error.message;
+  }
+}
+
+// START
+
+initializeMap();
+readAppInventorMessage();
+
+setInterval(readAppInventorMessage, 1000);
+
+</script>
 </body>
 </html>
