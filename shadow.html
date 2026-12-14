@@ -105,11 +105,15 @@
       font-weight: bold;
       min-height: 48px;
       cursor: pointer;
-      touch-action: manipulation;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     .map-controls button:active {
       background: #28765c;
+      transform: scale(0.97);
     }
 
     .map-controls .reset-button {
@@ -178,15 +182,23 @@
     <div id="map"></div>
 
     <div class="map-controls">
-      <button onclick="mapControl('zoomIn')">＋ Zoom In</button>
-      <button onclick="mapControl('zoomOut')">－ Zoom Out</button>
-      <button onclick="mapControl('rotateLeft')">↶ Rotate Left</button>
-      <button onclick="mapControl('rotateRight')">↷ Rotate Right</button>
-      <button onclick="mapControl('tiltUp')">↑ Tilt Up</button>
-      <button onclick="mapControl('tiltDown')">↓ Tilt Down</button>
-      <button class="reset-button" onclick="mapControl('reset')">
+
+      <button data-action="zoomIn">＋ Zoom In</button>
+      <button data-action="zoomOut">－ Zoom Out</button>
+
+      <button data-action="rotateLeft">↶ Rotate Left</button>
+      <button data-action="rotateRight">↷ Rotate Right</button>
+
+      <button data-action="tiltUp">↑ Tilt Up</button>
+      <button data-action="tiltDown">↓ Tilt Down</button>
+
+      <button data-action="moveLeft">← Move Left</button>
+      <button data-action="moveRight">→ Move Right</button>
+
+      <button class="reset-button" data-action="reset">
         Reset View
       </button>
+
     </div>
 
     <div class="legend">
@@ -269,58 +281,59 @@
     let mapReady = false;
     let lastSolarResult = null;
 
-    // MAP BUTTON CONTROLS
+    // CONTINUOUS BUTTON CONTROL
 
-    window.mapControl = function(action) {
+    let holdInterval = null;
+    let activePointer = null;
+
+    function performMapAction(action) {
 
       if (!map) return;
-
-      const currentZoom = map.getZoom();
-      const currentBearing = map.getBearing();
-      const currentPitch = map.getPitch();
 
       switch (action) {
 
         case "zoomIn":
-          map.easeTo({
-            zoom: Math.min(currentZoom + 1, 20),
-            duration: 400
-          });
+          map.setZoom(
+            Math.min(map.getZoom() + 0.15, 20)
+          );
           break;
 
         case "zoomOut":
-          map.easeTo({
-            zoom: Math.max(currentZoom - 1, 3),
-            duration: 400
-          });
+          map.setZoom(
+            Math.max(map.getZoom() - 0.15, 3)
+          );
           break;
 
         case "rotateLeft":
-          map.easeTo({
-            bearing: currentBearing - 15,
-            duration: 400
-          });
+          map.setBearing(
+            map.getBearing() - 2
+          );
           break;
 
         case "rotateRight":
-          map.easeTo({
-            bearing: currentBearing + 15,
-            duration: 400
-          });
+          map.setBearing(
+            map.getBearing() + 2
+          );
           break;
 
         case "tiltUp":
-          map.easeTo({
-            pitch: Math.min(currentPitch + 10, 85),
-            duration: 400
-          });
+          map.setPitch(
+            Math.min(map.getPitch() + 1.5, 85)
+          );
           break;
 
         case "tiltDown":
-          map.easeTo({
-            pitch: Math.max(currentPitch - 10, 0),
-            duration: 400
-          });
+          map.setPitch(
+            Math.max(map.getPitch() - 1.5, 0)
+          );
+          break;
+
+        case "moveLeft":
+          map.panBy([-25, 0], { duration: 0 });
+          break;
+
+        case "moveRight":
+          map.panBy([25, 0], { duration: 0 });
           break;
 
         case "reset":
@@ -333,11 +346,84 @@
           });
           break;
       }
-    };
+    }
+
+    function stopHolding() {
+
+      if (holdInterval !== null) {
+        clearInterval(holdInterval);
+        holdInterval = null;
+      }
+
+      activePointer = null;
+    }
+
+    function setupMapButtons() {
+
+      const buttons =
+        document.querySelectorAll(".map-controls button");
+
+      buttons.forEach(function(button) {
+
+        const action = button.dataset.action;
+
+        if (action === "reset") {
+
+          button.addEventListener("click", function() {
+            performMapAction("reset");
+          });
+
+          return;
+        }
+
+        button.addEventListener("contextmenu", function(event) {
+          event.preventDefault();
+        });
+
+        button.addEventListener("pointerdown", function(event) {
+
+          event.preventDefault();
+
+          if (activePointer !== null) return;
+
+          activePointer = event.pointerId;
+
+          button.setPointerCapture(event.pointerId);
+
+          // Perform the first movement immediately.
+          performMapAction(action);
+
+          // Continue moving while the button is held.
+          holdInterval = setInterval(function() {
+            performMapAction(action);
+          }, 100);
+
+        });
+
+        button.addEventListener("pointerup", function(event) {
+
+          if (event.pointerId === activePointer) {
+            stopHolding();
+          }
+
+        });
+
+        button.addEventListener("pointercancel", stopHolding);
+
+        button.addEventListener("lostpointercapture", stopHolding);
+
+      });
+
+      window.addEventListener("pointerup", stopHolding);
+      window.addEventListener("blur", stopHolding);
+    }
+
+    setupMapButtons();
 
     // CONNECTION DIAGNOSTIC
 
     function debugMessage(message) {
+
       document.getElementById("debug").textContent =
         "Connection test: " + message;
     }
@@ -374,19 +460,29 @@
         document.getElementById("mapStatus");
 
       if (typeof maplibregl === "undefined") {
+
         mapStatus.textContent =
           "MapLibre failed to load.";
+
         return;
       }
 
       map = new maplibregl.Map({
+
         container: "map",
+
         style: "https://tiles.openfreemap.org/styles/bright",
+
         center: [122.5621, 10.7202],
+
         zoom: 12.3,
+
         pitch: 55,
+
         bearing: -15,
+
         maxPitch: 85
+
       });
 
       map.dragPan.enable();
@@ -408,7 +504,9 @@
       );
 
       map.on("error", function(event) {
+
         console.error("Map error:", event.error);
+
         mapStatus.textContent =
           "Map resource error. Check your internet connection.";
       });
@@ -418,8 +516,11 @@
         try {
 
           map.addSource("openfreemap-buildings", {
+
             type: "vector",
+
             url: "https://tiles.openfreemap.org/planet"
+
           });
 
           const layers = map.getStyle().layers;
@@ -433,7 +534,9 @@
               layers[i].layout &&
               layers[i].layout["text-field"]
             ) {
+
               labelLayerId = layers[i].id;
+
               break;
             }
           }
@@ -441,9 +544,13 @@
           map.addLayer({
 
             id: "3d-buildings",
+
             source: "openfreemap-buildings",
+
             "source-layer": "building",
+
             type: "fill-extrusion",
+
             minzoom: 14,
 
             paint: {
@@ -463,6 +570,7 @@
               ],
 
               "fill-extrusion-opacity": 0.85
+
             }
 
           }, labelLayerId);
@@ -470,21 +578,29 @@
           shadowLayer = new WallShadowLayer({
 
             id: "iloilo-wall-shadows",
+
             buildingsLayerId: "3d-buildings",
+
             sourceId: "openfreemap-buildings",
 
             minZoom: 15,
+
             maxZoom: 20,
 
             heightScale: 0.38,
+
             shadowOffset: [-0.5, 0.5],
+
             shadowAlpha: 0.40,
+
             shadowBlur: 2.0,
 
             groundFx: true,
+
             wallShade: true,
 
             sdfResolution: 512
+
           });
 
           map.addLayer(shadowLayer, "3d-buildings");
@@ -522,6 +638,7 @@
         dateParts.length !== 3 ||
         timeParts.length !== 2
       ) {
+
         throw new Error("Invalid date or time format.");
       }
 
@@ -543,6 +660,7 @@
         hour < 0 || hour > 23 ||
         minute < 0 || minute > 59
       ) {
+
         throw new Error("Invalid date or time.");
       }
 
@@ -555,6 +673,7 @@
         selectedDate.getUTCMonth() !== month - 1 ||
         selectedDate.getUTCDate() !== day
       ) {
+
         throw new Error("Please select a valid date.");
       }
 
@@ -656,6 +775,7 @@
           "The Sun is below the horizon. No daylight shadow simulation is available.";
 
         map.triggerRepaint();
+
         return;
       }
 
@@ -722,6 +842,7 @@
           "No daylight shadow estimate available";
 
         lastSolarResult = sun;
+
         updateShadowMap(sun);
 
         return;
@@ -742,6 +863,7 @@
         " (" + shadowAzimuth.toFixed(1) + "°)";
 
       lastSolarResult = sun;
+
       updateShadowMap(sun);
     }
 
@@ -750,7 +872,9 @@
     function readAppInventorMessage() {
 
       if (!window.AppInventor) {
+
         debugMessage("App Inventor bridge unavailable.");
+
         return;
       }
 
@@ -758,7 +882,9 @@
         typeof window.AppInventor.getWebViewString !==
         "function"
       ) {
+
         debugMessage("Message-reading function unavailable.");
+
         return;
       }
 
@@ -772,6 +898,7 @@
       } catch(error) {
 
         debugMessage("Reading error: " + error.message);
+
         return;
       }
 
@@ -785,6 +912,7 @@
         !message.startsWith("SHADOW|") ||
         message === lastMessage
       ) {
+
         return;
       }
 
