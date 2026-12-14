@@ -117,8 +117,6 @@ h2 { margin: 0 0 4px; font-size: 21px; }
   margin-top: 3px;
 }
 
-/* MAIN CONTROL GRID */
-
 .hud-main {
   display: grid;
   grid-template-columns: 0.85fr 2.5fr 1.35fr;
@@ -187,16 +185,37 @@ h2 { margin: 0 0 4px; font-size: 21px; }
   align-items: center;
 }
 
-.arrow-rotate {
-  font-size: 30px;
+.arrow-rotate { font-size: 30px; }
+
+.arrow-pad .rotate-left {
+  grid-column: 1;
+  grid-row: 1;
 }
 
-.arrow-pad .rotate-left { grid-column: 1; grid-row: 1; }
-.arrow-pad .forward { grid-column: 2; grid-row: 1; }
-.arrow-pad .rotate-right { grid-column: 3; grid-row: 1; }
-.arrow-pad .left { grid-column: 1; grid-row: 2; }
-.arrow-pad .backward { grid-column: 2; grid-row: 2; }
-.arrow-pad .right { grid-column: 3; grid-row: 2; }
+.arrow-pad .forward {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.arrow-pad .rotate-right {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.arrow-pad .left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.arrow-pad .backward {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.arrow-pad .right {
+  grid-column: 3;
+  grid-row: 2;
+}
 
 /* TILT CONTROLS */
 
@@ -221,17 +240,17 @@ h2 { margin: 0 0 4px; font-size: 21px; }
   color: #65eaff;
 }
 
-/* BOTTOM ACTIONS */
+/* BOTTOM ACTION */
 
 .hud-bottom {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 8px;
   margin-top: 10px;
 }
 
 .action-button {
-  min-height: 58px;
+  min-height: 49px;
   padding: 8px 5px;
   font-size: 12px;
   letter-spacing: 0.5px;
@@ -250,6 +269,8 @@ h2 { margin: 0 0 4px; font-size: 21px; }
   background: linear-gradient(145deg, #25475e, #142d46) !important;
   border-color: #5b9ab7 !important;
 }
+
+/* ZOOM */
 
 .zoom-controls {
   display: flex;
@@ -427,17 +448,10 @@ h2 { margin: 0 0 4px; font-size: 21px; }
     </div>
 
     <div class="hud-bottom">
-
-      <button class="action-button" data-action="moveForward">
-        <span class="action-icon">»</span>
-        MOVE FORWARD
-      </button>
-
       <button class="action-button reset-button" data-action="reset">
         <span class="action-icon">⟳</span>
         RESET VIEW
       </button>
-
     </div>
 
     <div class="zoom-controls">
@@ -564,6 +578,8 @@ function performMapAction(action) {
       map.setBearing(bearing + 2);
       break;
 
+    /* CORRECTED TILT DIRECTIONS */
+
     case "tiltUp":
       map.setPitch(Math.min(pitch + 1.5, 85));
       break;
@@ -579,6 +595,8 @@ function performMapAction(action) {
     case "moveRight":
       map.panBy([22, 0], { duration: 0 });
       break;
+
+    /* CORRECTED FORWARD AND BACKWARD DIRECTIONS */
 
     case "moveForward":
       moveInCameraDirection(1);
