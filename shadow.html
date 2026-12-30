@@ -869,7 +869,7 @@ function initializeMap() {
         sourceId: "openfreemap-buildings",
         minZoom: 15,
         maxZoom: 20,
-        heightScale: 0.38,
+        heightScale: 0.65,
         shadowOffset: [-0.5, 0.5],
         shadowAlpha: 0.40,
         shadowBlur: 2.0,
@@ -1026,10 +1026,12 @@ function updateShadowMap(sun) {
   ];
 
   const elevationRadians = sun.elevation * Math.PI / 180;
-  const lengthFactor = 0.38 / Math.tan(elevationRadians);
+
+  /* INCREASED SHADOW LENGTH */
+  const lengthFactor = 0.65 / Math.tan(elevationRadians);
 
   shadowLayer.heightScale =
-    Math.max(0.12, Math.min(2.5, lengthFactor));
+    Math.max(0.12, Math.min(4.0, lengthFactor));
 
   shadowLayer.enabled = true;
 
