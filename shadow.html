@@ -600,12 +600,14 @@ function performMapAction(action) {
       map.setZoom(Math.max(zoom - 0.12, 3));
       break;
 
+    /* CORRECTED ROTATION DIRECTIONS */
+
     case "rotateLeft":
-      map.setBearing(bearing - 2);
+      map.setBearing(bearing + 2);
       break;
 
     case "rotateRight":
-      map.setBearing(bearing + 2);
+      map.setBearing(bearing - 2);
       break;
 
     /* TILT DIRECTIONS */
